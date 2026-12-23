@@ -769,6 +769,44 @@ body[data-slug="index"] {
   }
 }
 
+// Desktop: let wide comparison tables (4+ columns) break out of the 800px reading column
+// so all columns are visible side-by-side with minimal scrolling.
+@media not all and ($mobile) {
+  .table-container:has(> table[data-wide="true"]) {
+    width: min(1280px, calc(100vw - 3rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+
+    & > table {
+      font-size: 0.84rem;
+
+      th,
+      td {
+        padding: 0.6rem 0.7rem !important;
+        min-width: 0;
+        line-height: 1.4;
+      }
+
+      th {
+        white-space: normal;
+        font-size: 0.78rem;
+        line-height: 1.25;
+        vertical-align: bottom;
+      }
+
+      th:first-child,
+      td:first-child {
+        white-space: nowrap;
+      }
+
+      th:last-child,
+      td:last-child {
+        min-width: 240px;
+      }
+    }
+  }
+}
+
 @media #{$mobile} {
   .table-container {
     border: none;
