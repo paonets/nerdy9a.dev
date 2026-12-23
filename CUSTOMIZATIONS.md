@@ -119,6 +119,11 @@ Generates social media link previews using `satori` and `sharp` during deploymen
 - **How it works:** `.content-grid > .content-card:last-child:nth-child(odd)` spans the whole grid row.
 - **Why it was done:** The homepage grid shows two cards per row. Adding the 📚 Book Summaries card made the count odd (7), which left the last card (Travel) alone at half width.
 
+### 9. Mobile-Friendly Labeled Cards for Wide Tables (`custom-plugins/description`, `quartz/styles/custom.scss`)
+
+- **How it works:** `custom-plugins/description/src/transformer.ts` annotates every HTML `<table>` in place at build time, setting `data-cols` on the `<table>`, `data-wide="true"` when it has 4+ columns, and each column's header text as `data-label` on every `<tbody>` cell. On mobile (`@media #{$mobile}`), `.table-container:has(> table[data-wide="true"])` renders each row as a labeled card with the first cell as the card title and every remaining cell displaying its `data-label` header via `::before`, while 2–3 column tables keep their compact card styling. Rebuild `dist/` inside `custom-plugins/description/` after editing the source.
+- **Why it was done:** The existing mobile table rule hid `<thead>` without labels, which made wide comparison tables (such as the 8-column Thai Index RMF Guide) unreadable on phones.
+
 ---
 
 ## Quartz 5.1 Upgrade Notes (Nov 2026)

@@ -59,6 +59,57 @@ export const Description: QuartzTransformerPlugin<Partial<DescriptionOptions>> =
             };
             traverseImages(tree);
 
+            // Annotate tables with data-label attributes on body cells and data-wide on 4+ column tables
+            // so mobile CSS can render wide comparison tables as labeled cards without client-side JS.
+            const annotateTables = (node: any) => {
+              if (!node || !Array.isArray(node.children)) return;
+              if (node.type === "element" && node.tagName === "table") {
+                const thead = node.children.find(
+                  (c: any) => c.type === "element" && c.tagName === "thead",
+                );
+                const tbody = node.children.find(
+                  (c: any) => c.type === "element" && c.tagName === "tbody",
+                );
+                if (thead && tbody) {
+                  const headerRow = (thead.children ?? []).find(
+                    (c: any) => c.type === "element" && c.tagName === "tr",
+                  );
+                  if (headerRow) {
+                    const headers = (headerRow.children ?? [])
+                      .filter((c: any) => c.type === "element" && c.tagName === "th")
+                      .map((th: any) => toString(th).replace(/\s+/g, " ").trim());
+                    if (headers.length > 0) {
+                      node.properties = node.properties || {};
+                      node.properties["data-cols"] = String(headers.length);
+                      if (headers.length >= 4) {
+                        node.properties["data-wide"] = "true";
+                      }
+                      for (const row of tbody.children ?? []) {
+                        if (row.type !== "element" || row.tagName !== "tr") continue;
+                        const cells = (row.children ?? []).filter(
+                          (c: any) =>
+                            c.type === "element" && (c.tagName === "td" || c.tagName === "th"),
+                        );
+                        cells.forEach((cell: any, idx: number) => {
+                          const label = headers[idx];
+                          if (label) {
+                            cell.properties = cell.properties || {};
+                            if (!cell.properties["data-label"]) {
+                              cell.properties["data-label"] = label;
+                            }
+                          }
+                        });
+                      }
+                    }
+                  }
+                }
+              }
+              for (const child of node.children) {
+                annotateTables(child);
+              }
+            };
+            annotateTables(tree);
+
             // Clone the HTML AST to avoid mutating the original tree that gets rendered to the page.
             const cleanTree = dbl(tree);
 

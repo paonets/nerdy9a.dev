@@ -26,7 +26,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // ../../node_modules/rfdc/index.js
 var require_rfdc = __commonJS({
-  "../../node_modules/rfdc/index.js"(exports$1, module) {
+  "../../node_modules/rfdc/index.js"(exports, module) {
     module.exports = rfdc;
     function copyBuffer(cur) {
       if (cur instanceof Buffer) {
@@ -282,6 +282,51 @@ var Description = (userOpts) => {
               }
             };
             traverseImages(tree);
+            const annotateTables = (node) => {
+              if (!node || !Array.isArray(node.children)) return;
+              if (node.type === "element" && node.tagName === "table") {
+                const thead = node.children.find(
+                  (c2) => c2.type === "element" && c2.tagName === "thead"
+                );
+                const tbody = node.children.find(
+                  (c2) => c2.type === "element" && c2.tagName === "tbody"
+                );
+                if (thead && tbody) {
+                  const headerRow = (thead.children ?? []).find(
+                    (c2) => c2.type === "element" && c2.tagName === "tr"
+                  );
+                  if (headerRow) {
+                    const headers = (headerRow.children ?? []).filter((c2) => c2.type === "element" && c2.tagName === "th").map((th) => toString(th).replace(/\s+/g, " ").trim());
+                    if (headers.length > 0) {
+                      node.properties = node.properties || {};
+                      node.properties["data-cols"] = String(headers.length);
+                      if (headers.length >= 4) {
+                        node.properties["data-wide"] = "true";
+                      }
+                      for (const row of tbody.children ?? []) {
+                        if (row.type !== "element" || row.tagName !== "tr") continue;
+                        const cells = (row.children ?? []).filter(
+                          (c2) => c2.type === "element" && (c2.tagName === "td" || c2.tagName === "th")
+                        );
+                        cells.forEach((cell, idx) => {
+                          const label = headers[idx];
+                          if (label) {
+                            cell.properties = cell.properties || {};
+                            if (!cell.properties["data-label"]) {
+                              cell.properties["data-label"] = label;
+                            }
+                          }
+                        });
+                      }
+                    }
+                  }
+                }
+              }
+              for (const child of node.children) {
+                annotateTables(child);
+              }
+            };
+            annotateTables(tree);
             const cleanTree = dbl(tree);
             cleanTree.children = cleanTree.children.filter(
               (node) => !(node.type === "element" && node.tagName === "blockquote")
